@@ -54,6 +54,9 @@ function bootEmberlineGp() {
         nitro: player ? player.nitro : 0,
         raceTime: race.raceTime,
         paused: race.paused,
+        finalLapBannerTimer: race.finalLapBannerTimer,
+        positionChangeTimer: race.positionChangeTimer,
+        positionChangeDirection: race.positionChangeDirection,
         finishPosition: race.finishPosition,
         carCount: race.cars.length,
       };

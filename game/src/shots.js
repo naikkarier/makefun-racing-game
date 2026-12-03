@@ -88,7 +88,7 @@ function stageCoverScene(race, effects) {
   startRaceFromGrid(race);
   race.autopilotPlayer = true;
   const hairpin = tightestApex(race.track);
-  runUntil(race, effects, (r) => r.playerCar.lapsDone >= 1 && Math.abs(wrapDeltaS(r.playerCar.trackS - (hairpin.s - 95), r.track.length)) < 26, 9000);
+  runUntil(race, effects, (r) => r.playerCar.lapsDone >= 1 && Math.abs(wrapDeltaS(r.playerCar.trackS - (hairpin.s - 130), r.track.length)) < 26, 9000);
   race.autopilotPlayer = false;
   const driftInput = (r) => {
     const base = computeRivalInput(r.playerCar, createAutopilotDriver(), r.track, r, FIXED_STEP_SECONDS, r.rng);
@@ -97,9 +97,9 @@ function stageCoverScene(race, effects) {
     base.brake = false;
     return base;
   };
-  runSteps(race, effects, 26, driftInput);
+  runSteps(race, effects, 38, driftInput);
   const player = race.playerCar;
-  const speedNow = Math.max(player.speed, 215);
+  const speedNow = 228;
   const fx = Math.cos(player.heading);
   const fy = Math.sin(player.heading);
   player.vx = fx * speedNow;
@@ -108,18 +108,34 @@ function stageCoverScene(race, effects) {
   player.drifting = true;
   player.progress = player.lapsDone * race.track.length + player.trackS;
   const rivals = race.cars.filter((c) => !c.isPlayer);
-  placeCarByProgressGap(race, rivals[0], 175, -10, 245);
-  const behind = [135, 300, 485, 690];
-  for (let i = 1; i < rivals.length; i++) {
-    placeCarByProgressGap(race, rivals[i], -behind[i - 1], i % 2 === 0 ? 12 : -12, 228);
-  }
+  placeCarByProgressGap(race, rivals[0], 82, -8, 242);
+  placeCarByProgressGap(race, rivals[1], -112, 10, 236);
+  placeCarByProgressGap(race, rivals[2], -305, -12, 226);
+  placeCarByProgressGap(race, rivals[3], -545, 12, 222);
+  placeCarByProgressGap(race, rivals[4], -770, -12, 218);
+  updateSlipstreamFlags(race.cars, race.track);
+  race.perfectApexTimer = 0;
+  race.positionChangeTimer = 0;
   player.nitro = 62;
   race.captionText = 'FULL TRACK IN ONE FRAME: LAP 2/3, SPEED READOUT, DRIFT AT THE HAIRPIN';
+}
+
+function nudgeCarBackAlongTrack(race, car, pixels) {
+  const track = race.track;
+  const lateral = car.trackLateral;
+  teleportCarToTrackS(race, car, car.trackS - pixels, lateral, 0);
+  car.started = false;
+  car.lapsDone = 0;
+  car.progress = car.trackS - track.length - (Math.abs(lateral) > 0 && lateral > 0 ? 6 : 0);
+  car.vx = 0;
+  car.vy = 0;
+  car.speed = 0;
 }
 
 function stageStartScene(race, effects) {
   selectCarAndTrack(race, 0, 0);
   startRaceFromGrid(race);
+  for (const car of race.cars) nudgeCarBackAlongTrack(race, car, 18);
   race.screen = 'racing';
   race.countdownPhase = 'go';
   race.countdownTimer = 0.9;
@@ -145,7 +161,7 @@ function stageApexScene(race, effects) {
   player.nitro = 88;
   player.progress = player.lapsDone * race.track.length + player.trackS;
   const rivals = race.cars.filter((c) => !c.isPlayer);
-  placeCarByProgressGap(race, rivals[0], -44, player.trackLateral, player.speed);
+  placeCarByProgressGap(race, rivals[0], -48, player.trackLateral + 4, player.speed);
   placeCarByProgressGap(race, rivals[1], 155, -9, 232);
   placeCarByProgressGap(race, rivals[2], -230, 11, 214);
   placeCarByProgressGap(race, rivals[3], -395, -11, 208);
@@ -163,5 +179,14 @@ function stageFinishScene(race, effects) {
   if (fastDriver) { fastDriver.skill = 1.05; fastDriver.aggression = 1.04; }
   runUntil(race, effects, (r) => r.screen === 'finished', 30000);
   race.perfectApexTimer = 0;
+  race.finalLapBannerTimer = 0;
+  const player = race.playerCar;
+  teleportCarToTrackS(race, player, player.trackS + 42, player.trackLateral, 202);
+  player.lapsDone = 3;
+  player.finished = true;
+  const crossingSpeed = 202;
+  player.vx = Math.cos(player.heading) * crossingSpeed;
+  player.vy = Math.sin(player.heading) * crossingSpeed;
+  player.speed = crossingSpeed;
   race.captionText = 'FINISH: FINAL POSITION, TOTAL TIME, BEST LAP';
 }

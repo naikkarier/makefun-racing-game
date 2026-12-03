@@ -47,7 +47,7 @@ export const COLOURS = {
   apexOrange: '#ff8c2e',
   brakeBoard: '#f5f2e8',
   smoke: 'rgba(220,220,225,0.55)',
-  skid: 'rgba(18,18,22,0.55)',
+  skid: 'rgba(8,8,12,0.85)',
   spark: '#ffd257',
 };
 
@@ -137,5 +137,5 @@ export const COUNTDOWN_STEP_SECONDS = 0.85;
 export const GO_HOLD_SECONDS = 0.9;
 export const PERFECT_APEX_LATERAL_PIXELS = 15;
 export const PERFECT_APEX_TEXT_SECONDS = 1.6;
-export const SKID_MARK_LIFE_SECONDS = 14;
-export const SMOKE_LIFE_SECONDS = 0.85;
+export const SKID_MARK_LIFE_SECONDS = 7.5;
+export const SMOKE_LIFE_SECONDS = 1.15;

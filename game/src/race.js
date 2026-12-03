@@ -1,7 +1,8 @@
 // Race control: the grid, the countdown, laps with a mid-track checkpoint so
 // no shortcut counts, positions from lap plus progress, timing and the finish.
-// If rivals finish first the race still ends when the player finishes, and the
-// final position reflects the rivals who finished ahead.
+// Lap 3 raises the FINAL LAP banner and every player position change feeds the
+// HUD arrow. If rivals finish first the race still ends when the player
+// finishes, and the final position reflects the rivals who finished ahead.
 
 import {
   CAR_SPECS, COUNTDOWN_STEP_SECONDS, GO_HOLD_SECONDS, NITRO_PER_PERFECT_APEX,
@@ -27,6 +28,10 @@ export function createRaceState(seed, rng) {
     raceTime: 0,
     perfectApexTimer: 0,
     perfectApexText: '',
+    finalLapBannerTimer: 0,
+    lastPlayerPosition: 6,
+    positionChangeTimer: 0,
+    positionChangeDirection: 0,
     frozen: false,
     captionText: '',
     skidMarks: [],
@@ -68,6 +73,9 @@ export function startRaceFromGrid(race) {
   race.countdownTimer = COUNTDOWN_STEP_SECONDS;
   race.raceTime = 0;
   race.perfectApexTimer = 0;
+  race.finalLapBannerTimer = 0;
+  race.positionChangeTimer = 0;
+  race.positionChangeDirection = 0;
   race.skidMarks = [];
   race.smokePuffs = [];
   race.sparks = [];
@@ -75,6 +83,7 @@ export function startRaceFromGrid(race) {
   race.paused = false;
   race.finishPosition = 0;
   computeRacePositions(race);
+  race.lastPlayerPosition = player.position;
 }
 
 export function stepCountdown(race, dt, audio) {
@@ -109,6 +118,8 @@ export function stepRace(race, playerInput, dt, audio, effects) {
   race.raceTime += dt;
   if (race.countdownPhase === 'go') stepCountdown(race, dt, audio);
   if (race.perfectApexTimer > 0) race.perfectApexTimer -= dt;
+  if (race.finalLapBannerTimer > 0) race.finalLapBannerTimer -= dt;
+  if (race.positionChangeTimer > 0) race.positionChangeTimer -= dt;
 
   updateSlipstreamFlags(race.cars, race.track);
   for (const car of race.cars) {
@@ -128,6 +139,7 @@ export function stepRace(race, playerInput, dt, audio, effects) {
   updateCarTrackQueries(race);
   updateLapCounting(race, audio);
   computeRacePositions(race);
+  notePlayerPositionChange(race);
   if (race.playerCar.finished && race.screen === 'racing') {
     race.screen = 'finished';
     race.finishPosition = race.playerCar.position;
@@ -193,11 +205,20 @@ function updateLapCounting(race, audio) {
         car.finished = true;
         car.finishTime = race.raceTime;
       }
+      if (car.isPlayer && car.lapsDone === RACE_LAPS - 1) race.finalLapBannerTimer = 2.4;
       if (car.isPlayer && audio && car.lapsDone < RACE_LAPS) audio.playLapBell();
     }
     car.prevTrackS = car.trackS;
     car.progress = car.started ? car.lapsDone * length + car.trackS : car.trackS - length;
   }
+}
+
+function notePlayerPositionChange(race) {
+  const player = race.playerCar;
+  if (!player || player.position === race.lastPlayerPosition) return;
+  race.positionChangeDirection = player.position < race.lastPlayerPosition ? 1 : -1;
+  race.positionChangeTimer = 2;
+  race.lastPlayerPosition = player.position;
 }
 
 export function computeRacePositions(race) {
